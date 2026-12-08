@@ -2,3 +2,4 @@ include AGENTS.md
 recursive-include docs *.md
 recursive-include examples *.py
 recursive-include tests *.py
+recursive-include rust Cargo.toml Cargo.lock *.rs

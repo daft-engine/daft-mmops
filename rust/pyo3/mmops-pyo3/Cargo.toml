@@ -1,0 +1,13 @@
+[package]
+name = "mmops-pyo3"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "PyO3 cdylib binding layer: mmops framework PyO3 smoke module (mmops._pyo3)"
+
+[lib]
+name = "mmops_pyo3"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["extension-module"] }
