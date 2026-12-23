@@ -98,15 +98,20 @@ Arrow batch and model-backed class templates.
 
 ## Text operators
 
-The first text package contains one stateless and one stateful operator:
+The text package contains two stateless and one stateful operators:
 
 | Operator | State and entrypoints | Behavior | Framework contract covered |
 |---|---|---|---|
 | `normalize_text` | stateless batch | Unicode, lowercase, whitespace collapse, and trim options | scalar options, Arrow kernels, null and empty batches |
+| `special_characters_filter` | stateless batch | special-character ratio keep mask with min/max ratio bounds | strict option validation, Arrow buffer kernel, null and empty batches |
 | `KeywordMatcher` | worker-local row + batch | compiled keyword matching with case and whole-word options | constructor options, row/batch parity, Arrow list output, null and pickle |
 
 ```python
-from mmops.operators.text import KeywordMatcher, normalize_text
+from mmops.operators.text import (
+    KeywordMatcher,
+    normalize_text,
+    special_characters_filter,
+)
 
 df = df.with_column(
     "normalized",
@@ -119,9 +124,21 @@ matcher = KeywordMatcher(
     whole_word=True,
 )
 df = df.with_column("keywords", matcher.match_batch(df["normalized"]))
+df = df.with_column("keep", special_characters_filter(df["text"]))
 ```
 
 `normalize_text` uses Arrow compute kernels and preserves nulls.
+`special_characters_filter` returns a boolean keep mask using a fixed
+special-character code point set: text is kept when
+`min_ratio <= special_code_points / total_code_points <= max_ratio` (defaults
+`0.0` and `0.25`; empty text has ratio `0.0`) and null text yields null output.
+Letters and vowel signs of living scripts are excluded from the special set.
+It accepts PyArrow `string` or `large_string` arrays, rejects invalid UTF-8 in
+non-null rows with `ValueError`, validates finite ratio
+bounds in `[0, 1]` with `min_ratio <= max_ratio`, runs CPU-only batches of 1024
+rows through the PyO3 buffer kernel when available (the aarch64 build uses a
+NEON path), and uses an equivalent Python buffer reader otherwise. It
+has no external model, service, credential, or GPU requirement.
 `KeywordMatcher` compiles escaped regex patterns once per Daft worker/actor,
 returns each configured keyword at most once in configuration order, and
 returns null for null text. Keyword configuration is validated when the first
