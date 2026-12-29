@@ -1,0 +1,9 @@
+[package]
+name = "mmops-kernel-text"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "UTF-8 text kernels for mmops"
+
+[lib]
+name = "mmops_kernel_text"
